@@ -6,3 +6,15 @@ client_secret*.json
 # Google OAuth credentials
 client_secret*.json
 *.apps.googleusercontent.com.json
+
+# Environment Variables
+.env
+.env.*
+!.env.example
+
+
+# Dependencies
+node_modules/
+
+# Uploads
+uploads/
