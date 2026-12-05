@@ -9,6 +9,9 @@ import path from "node:path";
 import cors from "cors";
 import rateLimit from "express-rate-limit";
 import helmet from "helmet";
+import { createHandler } from "graphql-http/lib/use/express";
+import playground from "graphql-playground-middleware-express";
+import { schema } from "./app.schema.js";
 
 // ==================== General Rate Limiter ====================
 // Limit 100 requests per 15 minutes
@@ -72,10 +75,7 @@ const boottstrap = async (app, express) => {
   app.use(express.urlencoded({ extended: true }));
 
   // ==================== Static Files ====================
-  app.use(
-    "/uploads",
-    express.static(path.resolve(process.cwd(), "uploads"))
-  );
+  app.use("/uploads", express.static(path.resolve(process.cwd(), "uploads")));
 
   // ==================== Routes ====================
   app.use("/auth", authRouter);
@@ -83,6 +83,27 @@ const boottstrap = async (app, express) => {
   app.use("/post", postRouter);
   app.use("/comment", commentRouter);
   app.use("/admin", adminRouter);
+  app.use(
+    "/graphql",
+    createHandler({
+      schema,
+      context: (req) => {
+        const { authorization } = req.headers;
+        return { authorization };
+      },
+      formatError: (err) => {
+        return {
+          success: false,
+          message: err.originalError?.message,
+          statusCode: err.originalError?.cause || 500,
+        };
+      },
+    }),
+  );
+  app.get(
+    "/playground-documentation",
+    playground.default({ endpoint: "/graphql" }),
+  );
 
   // ==================== Not Found ====================
   app.all("/{*splat}", (req, res, next) => {
