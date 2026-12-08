@@ -12,6 +12,7 @@ import Randomstring from "randomstring";
 import fs from "node:fs";
 import path from "node:path";
 import cloudinary from "../../utils/file uploading/cloudinary.config.js";
+import { areFriends, requestExist } from "./helpers/checkFriends.js";
 
 // ==================== Get All Profiles ====================
 
@@ -465,3 +466,292 @@ export const deleteProfilePictureCloudnairy = async (req, res, next) => {
     user,
   });
 };
+
+// ==================== Send Friend Request ====================
+export const sendFriendRequest = async (req, res, next) => {
+  const { friendId } = req.params;
+  const user = req.user;
+
+  const receiver = await User.findById(friendId);
+
+  if (!receiver) {
+    return next(new Error("User not found", { cause: 404 }));
+  }
+
+  if (user._id.toString() === receiver._id.toString()) {
+    return next(
+      new Error("You cannot send a friend request to yourself", {
+        cause: 400,
+      }),
+    );
+  }
+
+  if (areFriends(user, receiver)) {
+    return next(new Error("You are already friends", { cause: 400 }));
+  }
+
+  if (requestExist(user, receiver)) {
+    return next(new Error("Friend request already exists", { cause: 400 }));
+  }
+
+  receiver.friendRequests.push(user._id);
+
+  await receiver.save();
+
+  return res.status(201).json({
+    success: true,
+    message: "Friend request sent successfully",
+  });
+};
+
+// ==================== Accept Friend Request ====================
+export const acceptFriendRequest = async (req, res, next) => {
+  const { friendId } = req.params;
+
+  // 1. Get Mongoose Documents
+  const [user, sender] = await Promise.all([
+    User.findById(req.user._id),
+    User.findById(friendId),
+  ]);
+
+  if (!user || !sender) {
+    return next(new Error("User not found", { cause: 404 }));
+  }
+
+  // 2. Prevent accepting request from yourself
+  if (user._id.toString() === sender._id.toString()) {
+    return next(
+      new Error("You cannot accept your own friend request", {
+        cause: 400,
+      }),
+    );
+  }
+
+  // 3. Check friendship
+  if (areFriends(user, sender)) {
+    return next(new Error("You are already friends", { cause: 400 }));
+  }
+
+  // 4. Find incoming request
+  const requestIndex = user.friendRequests.findIndex(
+    (id) => id.toString() === sender._id.toString(),
+  );
+
+  if (requestIndex === -1) {
+    return next(
+      new Error("Friend request not found", { cause: 400 }),
+    );
+  }
+
+  // 5. Remove friend request
+  user.friendRequests.splice(requestIndex, 1);
+
+  // 6. Add each other to friends
+  user.friends.push(sender._id);
+  sender.friends.push(user._id);
+
+  // 7. Save changes
+  await Promise.all([user.save(), sender.save()]);
+
+  return res.status(200).json({
+    success: true,
+    message: "Friend request accepted successfully",
+  });
+};
+
+
+
+ // ==================== Reject Friend Request ====================
+export const rejectFriendRequest = async (req, res, next) => {
+  const { friendId } = req.params;
+
+  // 1. Get current user
+  const user = await User.findById(req.user._id);
+
+  if (!user) {
+    return next(new Error("User not found", { cause: 404 }));
+  }
+
+  // 2. Find sender
+  const sender = await User.findById(friendId);
+
+  if (!sender) {
+    return next(new Error("Sender not found", { cause: 404 }));
+  }
+
+  // 3. Prevent rejecting your own request
+  if (user._id.toString() === sender._id.toString()) {
+    return next(
+      new Error("You cannot reject your own friend request", {
+        cause: 400,
+      }),
+    );
+  }
+
+  // 4. Find incoming request
+  const requestIndex = user.friendRequests.findIndex(
+    (id) => id.toString() === sender._id.toString(),
+  );
+
+  if (requestIndex === -1) {
+    return next(
+      new Error("Friend request not found", { cause: 400 }),
+    );
+  }
+
+  // 5. Remove request
+  user.friendRequests.splice(requestIndex, 1);
+
+  // 6. Save changes
+  await user.save();
+
+  return res.status(200).json({
+    success: true,
+    message: "Friend request rejected successfully",
+  });
+};
+
+
+
+ // ==================== Cancel Friend Request ====================
+export const cancelFriendRequest = async (req, res, next) => {
+  const { friendId } = req.params;
+
+  // 1. Get receiver
+  const [user, receiver] = await Promise.all([
+    User.findById(req.user._id),
+    User.findById(friendId),
+  ]);
+
+  if (!user || !receiver) {
+    return next(new Error("User not found", { cause: 404 }));
+  }
+
+  // 2. Prevent canceling request to yourself
+  if (user._id.toString() === receiver._id.toString()) {
+    return next(
+      new Error("You cannot cancel a friend request to yourself", {
+        cause: 400,
+      }),
+    );
+  }
+
+  // 3. Find sent request in receiver's friendRequests
+  const requestIndex = receiver.friendRequests.findIndex(
+    (id) => id.toString() === user._id.toString(),
+  );
+
+  if (requestIndex === -1) {
+    return next(new Error("Friend request not found", { cause: 400 }));
+  }
+
+  // 4. Remove request
+  receiver.friendRequests.splice(requestIndex, 1);
+
+  // 5. Save receiver
+  await receiver.save();
+
+  return res.status(200).json({
+    success: true,
+    message: "Friend request canceled successfully",
+  });
+};
+
+
+
+ // ==================== Remove Friend ====================
+export const removeFriend = async (req, res, next) => {
+  const { friendId } = req.params;
+
+  // 1. Get both users
+  const [user, friend] = await Promise.all([
+    User.findById(req.user._id),
+    User.findById(friendId),
+  ]);
+
+  if (!user || !friend) {
+    return next(new Error("User not found", { cause: 404 }));
+  }
+
+  // 2. Prevent removing yourself
+  if (user._id.toString() === friend._id.toString()) {
+    return next(
+      new Error("You cannot remove yourself", { cause: 400 }),
+    );
+  }
+
+  // 3. Check friendship
+  if (!areFriends(user, friend)) {
+    return next(new Error("You are not friends", { cause: 400 }));
+  }
+
+  // 4. Remove friendship from both users
+  user.friends.pull(friend._id);
+  friend.friends.pull(user._id);
+
+  // 5. Save changes
+  await Promise.all([user.save(), friend.save()]);
+
+  return res.status(200).json({
+    success: true,
+    message: "Friend removed successfully",
+  });
+};
+
+
+ // ==================== Get Friends ====================
+export const getFriends = async (req, res, next) => {
+  // 1. Find user and populate friends
+  const user = await User.findById(req.user._id).populate({
+    path: "friends",
+    select: "userName",
+  });
+
+  if (!user) {
+    return next(new Error("User not found", { cause: 404 }));
+  }
+
+  return res.status(200).json({
+    success: true,
+    results: user.friends.length,
+    friends: user.friends,
+  });
+};
+
+
+
+ // ==================== Get Received Friend Requests ====================
+export const getReceivedFriendRequests = async (req, res, next) => {
+  // 1. Find user and populate friendRequests
+  const user = await User.findById(req.user._id).populate({
+    path: "friendRequests",
+    select: "userName",
+  });
+
+  if (!user) {
+    return next(new Error("User not found", { cause: 404 }));
+  }
+
+  return res.status(200).json({
+    success: true,
+    results: user.friendRequests.length,
+    friendRequests: user.friendRequests,
+  });
+};
+
+
+
+ // ==================== Get Sent Friend Requests ====================
+export const getSentFriendRequests = async (req, res, next) => {
+  // 1. Find users who received a request from current user
+  const sentRequests = await User.find({
+    friendRequests: req.user._id,
+  }).select("userName");
+
+  return res.status(200).json({
+    success: true,
+    results: sentRequests.length,
+    sentRequests,
+  });
+};
+

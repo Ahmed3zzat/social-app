@@ -1,4 +1,4 @@
-import mongoose from "mongoose";
+import mongoose, { Types } from "mongoose";
 import { hashFn } from "../../utils/hasing/hash.js";
 
 export const roles = {
@@ -56,7 +56,8 @@ const userSchema = new mongoose.Schema(
         default: defaultSecureUrl,
       },
     },
-
+    friends: [{ type: Types.ObjectId, ref: "User" }],
+    friendRequests: [{ type: Types.ObjectId, ref: "User" }],
     coverPictures: {
       type: [String],
       default: [],

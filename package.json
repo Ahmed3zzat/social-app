@@ -2,10 +2,10 @@
   "name": "saraha",
   "version": "1.0.0",
   "description": "",
-  "main": "index.js",
+  "main": "local.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "start": "nodemon --env-file=.env ./index.js"
+    "start": "nodemon --env-file=.env ./local.js"
   },
   "engines": {
     "node": "24.14.1"

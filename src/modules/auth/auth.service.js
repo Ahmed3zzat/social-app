@@ -163,7 +163,7 @@ export const loginUserService = async (req, res, next) => {
 
   await user.save();
 
-  return res.status(201).json({
+  return res.status(200).json({
     success: true,
     message: "User Login successfully",
     user,

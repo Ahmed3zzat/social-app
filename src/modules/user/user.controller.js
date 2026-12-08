@@ -2,11 +2,19 @@ import { Router } from "express";
 import { asyncHandler } from "../../middleware/asyncHandler.js";
 import authMiddleware from "../../middleware/Authentication.js";
 import {
+  acceptFriendRequest,
+  cancelFriendRequest,
   confirmPassword,
   confirmUpdateEmail,
   deleteProfilePicture,
   deleteProfilePictureCloudnairy,
   getAllProfiles,
+  getFriends,
+  getReceivedFriendRequests,
+  getSentFriendRequests,
+  rejectFriendRequest,
+  removeFriend,
+  sendFriendRequest,
   shareProfile,
   updateEmail,
   updateProfile,
@@ -15,8 +23,13 @@ import {
   uploadProfilePictureCloudnairy,
 } from "./user.service.js";
 import {
+  acceptFriendRequestSchema,
+  cancelFriendRequestSchema,
   confirmPasswordSchema,
   confirmUpdateEmailSchema,
+  rejectFriendRequestSchema,
+  removeFriendSchema,
+  sendFriendRequestSchema,
   shareProfileSchema,
   updateEmailSchema,
   updateUserSchema,
@@ -115,6 +128,7 @@ router.post(
   asyncHandler(uploadProfilePictureCloudnairy),
 );
 
+// delete folder from cloudnairy
 router.delete(
   "/remove-profile-picture-cloud",
   asyncHandler(authMiddleware),
@@ -122,6 +136,68 @@ router.delete(
   asyncHandler(deleteProfilePictureCloudnairy),
 );
 
-// delete folder from cloudnairy
+
+// send friend request 
+router.post("/friend-request/:friendId", 
+  asyncHandler(authMiddleware),
+  middleValidation(sendFriendRequestSchema),
+  asyncHandler(sendFriendRequest)
+)
+
+// accept friend request
+router.post("/accept-friend-request/:friendId", 
+  asyncHandler(authMiddleware),
+  middleValidation(acceptFriendRequestSchema),
+  asyncHandler(acceptFriendRequest)
+)
+
+
+// reject friend request
+router.patch(
+  "/reject-friend-request/:friendId",
+  asyncHandler(authMiddleware),
+  middleValidation(rejectFriendRequestSchema),
+  asyncHandler(rejectFriendRequest),
+);
+
+// cancel friend request
+router.delete(
+  "/cancel-friend-request/:friendId",
+  asyncHandler(authMiddleware),
+  middleValidation(cancelFriendRequestSchema),
+  asyncHandler(cancelFriendRequest),
+);
+
+
+// remove friend
+router.delete(
+  "/friends/:friendId",
+  asyncHandler(authMiddleware),
+  middleValidation(removeFriendSchema),
+  asyncHandler(removeFriend),
+);
+
+// get friends
+router.get(
+  "/friends",
+  asyncHandler(authMiddleware),
+  asyncHandler(getFriends),
+);
+
+// get received friend requests
+router.get(
+  "/friend-requests",
+  asyncHandler(authMiddleware),
+  asyncHandler(getReceivedFriendRequests),
+);
+
+
+// get sent friend requests
+router.get(
+  "/sent-friend-requests",
+  asyncHandler(authMiddleware),
+  asyncHandler(getSentFriendRequests),
+);
+
 
 export default router;

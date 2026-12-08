@@ -12,6 +12,7 @@ import helmet from "helmet";
 import { createHandler } from "graphql-http/lib/use/express";
 import playground from "graphql-playground-middleware-express";
 import { schema } from "./app.schema.js";
+import chatRouter from "./modules/chat/chat.controller.js";
 
 // ==================== General Rate Limiter ====================
 // Limit 100 requests per 15 minutes
@@ -82,6 +83,7 @@ const boottstrap = async (app, express) => {
   app.use("/user", userRouter);
   app.use("/post", postRouter);
   app.use("/comment", commentRouter);
+  app.use("/chat", chatRouter);
   app.use("/admin", adminRouter);
   app.use(
     "/graphql",
