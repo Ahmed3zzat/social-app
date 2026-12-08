@@ -12,6 +12,7 @@ import {
   getFriends,
   getReceivedFriendRequests,
   getSentFriendRequests,
+  profile,
   rejectFriendRequest,
   removeFriend,
   sendFriendRequest,
@@ -44,6 +45,7 @@ import { uploadCloud } from "../../utils/file uploading/multerCloud.js";
 const router = Router();
 
 router.get("/", asyncHandler(authMiddleware), asyncHandler(getAllProfiles));
+router.get("/profile", asyncHandler(authMiddleware), asyncHandler(profile));
 
 router.get(
   "/:id",

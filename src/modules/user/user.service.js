@@ -53,6 +53,21 @@ export const shareProfile = async (req, res, next) => {
   });
 };
 
+// ====================  Socket Profile ====================
+
+export const profile = async (req, res, next) => {
+  const user = await User.findById(req.user._id).populate("friends");
+
+  if (!user) {
+    return next(new Error("User Not Found!", { cause: 404 }));
+  }
+
+  return res.status(200).json({
+    success: true,
+    results: user,
+  });
+};
+
 // ==================== Update Profile ====================
 
 export const updateProfile = async (req, res, next) => {
@@ -538,9 +553,7 @@ export const acceptFriendRequest = async (req, res, next) => {
   );
 
   if (requestIndex === -1) {
-    return next(
-      new Error("Friend request not found", { cause: 400 }),
-    );
+    return next(new Error("Friend request not found", { cause: 400 }));
   }
 
   // 5. Remove friend request
@@ -559,9 +572,7 @@ export const acceptFriendRequest = async (req, res, next) => {
   });
 };
 
-
-
- // ==================== Reject Friend Request ====================
+// ==================== Reject Friend Request ====================
 export const rejectFriendRequest = async (req, res, next) => {
   const { friendId } = req.params;
 
@@ -594,9 +605,7 @@ export const rejectFriendRequest = async (req, res, next) => {
   );
 
   if (requestIndex === -1) {
-    return next(
-      new Error("Friend request not found", { cause: 400 }),
-    );
+    return next(new Error("Friend request not found", { cause: 400 }));
   }
 
   // 5. Remove request
@@ -611,9 +620,7 @@ export const rejectFriendRequest = async (req, res, next) => {
   });
 };
 
-
-
- // ==================== Cancel Friend Request ====================
+// ==================== Cancel Friend Request ====================
 export const cancelFriendRequest = async (req, res, next) => {
   const { friendId } = req.params;
 
@@ -657,9 +664,7 @@ export const cancelFriendRequest = async (req, res, next) => {
   });
 };
 
-
-
- // ==================== Remove Friend ====================
+// ==================== Remove Friend ====================
 export const removeFriend = async (req, res, next) => {
   const { friendId } = req.params;
 
@@ -675,9 +680,7 @@ export const removeFriend = async (req, res, next) => {
 
   // 2. Prevent removing yourself
   if (user._id.toString() === friend._id.toString()) {
-    return next(
-      new Error("You cannot remove yourself", { cause: 400 }),
-    );
+    return next(new Error("You cannot remove yourself", { cause: 400 }));
   }
 
   // 3. Check friendship
@@ -698,8 +701,7 @@ export const removeFriend = async (req, res, next) => {
   });
 };
 
-
- // ==================== Get Friends ====================
+// ==================== Get Friends ====================
 export const getFriends = async (req, res, next) => {
   // 1. Find user and populate friends
   const user = await User.findById(req.user._id).populate({
@@ -718,9 +720,7 @@ export const getFriends = async (req, res, next) => {
   });
 };
 
-
-
- // ==================== Get Received Friend Requests ====================
+// ==================== Get Received Friend Requests ====================
 export const getReceivedFriendRequests = async (req, res, next) => {
   // 1. Find user and populate friendRequests
   const user = await User.findById(req.user._id).populate({
@@ -739,9 +739,7 @@ export const getReceivedFriendRequests = async (req, res, next) => {
   });
 };
 
-
-
- // ==================== Get Sent Friend Requests ====================
+// ==================== Get Sent Friend Requests ====================
 export const getSentFriendRequests = async (req, res, next) => {
   // 1. Find users who received a request from current user
   const sentRequests = await User.find({
@@ -754,4 +752,3 @@ export const getSentFriendRequests = async (req, res, next) => {
     sentRequests,
   });
 };
-
